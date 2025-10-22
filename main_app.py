@@ -331,6 +331,8 @@ def main():
                     Uses Sobel operators for accurate ridge direction mapping</li>
                 <li><strong>X-Signature Frequency Analysis</strong><br/>
                     Determines local ridge spacing for adaptive filtering</li>
+                <li><strong>Adaptive Gabor Filtering</strong><br/>
+                    Orientation and frequency-tuned filters for ridge enhancement</li>
                 <li><strong>Block-wise Processing</strong><br/>
                     Local analysis adapts to varying fingerprint regions and patterns</li>
                 <li><strong>Gaussian Smoothing</strong><br/>
