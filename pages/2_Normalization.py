@@ -138,7 +138,7 @@ st.markdown("""
 
 def main():
     # Header
-    st.markdown('<div class="step-header">⚙️ Step 2: Image Normalization (AHE)</div>', 
+    st.markdown('<div class="step-header">Step 2: Image Normalization (AHE)</div>', 
                 unsafe_allow_html=True)
     
     st.markdown("""

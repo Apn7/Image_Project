@@ -123,7 +123,7 @@ st.markdown("""
 
 def main():
     # Header
-    st.markdown('<div class="step-header">📤 Step 1: Image Upload & Preprocessing</div>', 
+    st.markdown('<div class="step-header">Step 1: Image Upload & Preprocessing</div>', 
                 unsafe_allow_html=True)
     
     st.markdown("""

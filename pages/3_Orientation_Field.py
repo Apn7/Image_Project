@@ -163,17 +163,17 @@ st.markdown("""
 
 def main():
     # Header
-    st.markdown('<div class="step-header">🧭 Step 3: Orientation Field Estimation</div>', 
+    st.markdown('<div class="step-header"> Step 3: Orientation Field Estimation</div>', 
                 unsafe_allow_html=True)
     
     st.markdown("""
         <div class="info-box">
-        <h3>🎯 Purpose</h3>
+        <h3>Purpose</h3>
         <p>Estimate the ridge orientation field using gradient-based methods with Sobel operators. 
         This step identifies the local direction of fingerprint ridges, which is essential for 
         subsequent Gabor filtering and ridge enhancement processes.</p>
         
-        <h4>📋 What This Step Does:</h4>
+        <h4>What This Step Does:</h4>
         <ul>
             <li>Apply Sobel operators to compute image gradients in X and Y directions</li>
             <li>Divide image into non-overlapping blocks for local analysis</li>
@@ -189,7 +189,7 @@ def main():
     if 'normalized_image' not in st.session_state:
         st.markdown("""
             <div class="warning-box">
-            <h3>⚠️ No Normalized Image Available</h3>
+            <h3> No Normalized Image Available</h3>
             <p>Please complete the previous steps first:</p>
             <ol>
                 <li><strong>Step 1:</strong> Upload & Preprocess - Upload your fingerprint image</li>
@@ -204,10 +204,10 @@ def main():
     
     # Sidebar controls
     with st.sidebar:
-        st.header("⚙️ Orientation Parameters")
+        st.header(" Orientation Parameters")
         
         st.markdown("---")
-        st.subheader("📊 Block Processing")
+        st.subheader("Block Processing")
         st.markdown("*Controls spatial resolution of orientation field*")
         
         block_size = st.selectbox(
@@ -216,7 +216,7 @@ def main():
         )
         
         st.markdown("---")
-        st.subheader("🔧 Advanced Options")
+        st.subheader("Advanced Options")
         st.markdown("*Fine-tune the estimation algorithm*")
         
         sigma = st.slider(
@@ -225,13 +225,13 @@ def main():
         )
         
         st.markdown("---")
-        st.subheader("📊 Display Options")
-        show_statistics = st.checkbox("Show Detailed Statistics", value=True)
-        show_interpretation = st.checkbox("Show Color Interpretation Guide", value=True)
+        st.subheader(" Display Options")
+        show_statistics = st.checkbox("Show Detailed Statistics", value=False)
+        show_interpretation = st.checkbox("Show Color Interpretation Guide", value=False)
         show_algorithm = st.checkbox("Show Algorithm Details", value=False)
         
         st.markdown("---")
-        st.info("💡 **Tip:** Standard block size is 16×16 pixels for most fingerprints.")
+        st.info("**Tip:** Standard block size is 16×16 pixels for most fingerprints.")
         
         # Show expected output size
         blocks_h = normalized_image.shape[0] // block_size
@@ -239,7 +239,7 @@ def main():
         st.markdown(f"**Expected Output:** {blocks_w}×{blocks_h} orientation field")
     
     # Estimate orientation field
-    with st.spinner("🔄 Estimating ridge orientation field using gradient analysis..."):
+    with st.spinner(" Estimating ridge orientation field using gradient analysis..."):
         orientation_field = estimate_orientation_field(normalized_image, block_size=block_size)
     
     # Save to session state
@@ -250,14 +250,14 @@ def main():
     # Success message
     st.markdown("""
         <div class="success-box">
-        <p>✅ <strong>Orientation Field Computed!</strong> The ridge orientation has been estimated using 
+        <p><strong>Orientation Field Computed!</strong> The ridge orientation has been estimated using 
         gradient-based methods with Sobel operators. Each block shows the local ridge direction, which will 
         guide the Gabor filter alignment in the next step.</p>
         </div>
     """, unsafe_allow_html=True)
     
     # Display orientation field
-    st.subheader("🗺️ Orientation Field Visualization")
+    st.subheader("Orientation Field Visualization")
     fig_orientation = create_orientation_visualization(
         normalized_image, orientation_field, block_size
     )
@@ -267,7 +267,7 @@ def main():
     col1, col2, col3 = st.columns([1, 1, 1])
     with col2:
         st.download_button(
-            label="📥 Download Orientation Field",
+            label=" Download Orientation Field",
             data=fig_to_bytes(fig_orientation),
             file_name="orientation_field.png",
             mime="image/png",
@@ -281,14 +281,14 @@ def main():
     st.session_state.orientation_consistency = orientation_metrics['consistency_score']
     
     if show_statistics:
-        st.subheader("📊 Orientation Field Statistics")
+        st.subheader("Orientation Field Statistics")
         
         col1, col2, col3, col4 = st.columns(4)
         
         with col1:
             st.markdown(f"""
                 <div class="metric-card">
-                    <div class="metric-label">📏 Field Size</div>
+                    <div class="metric-label"> Field Size</div>
                     <div class="metric-value">{orientation_field.shape[1]}×{orientation_field.shape[0]}</div>
                 </div>
             """, unsafe_allow_html=True)
@@ -318,11 +318,11 @@ def main():
             """, unsafe_allow_html=True)
         
         # Detailed analysis
-        st.subheader("📈 Detailed Analysis")
+        st.subheader(" Detailed Analysis")
         col1, col2 = st.columns(2)
         
         with col1:
-            st.markdown("**🧭 Orientation Statistics:**")
+            st.markdown("** Orientation Statistics:**")
             st.write(f"• Mean Angle: {np.mean(orientation_field):.3f} radians ({np.degrees(np.mean(orientation_field)):.1f}°)")
             st.write(f"• Standard Deviation: {orientation_metrics['angular_std']:.3f} radians ({orientation_metrics['angular_std_degrees']:.1f}°)")
             st.write(f"• Angular Range: {orientation_metrics['angular_range']:.3f} radians ({orientation_metrics['angular_range_degrees']:.1f}°)")
@@ -335,29 +335,29 @@ def main():
             st.write(f"• Image Coverage: {coverage:.1%}")
         
         with col2:
-            st.markdown("**🎯 Quality Assessment:**")
+            st.markdown("** Quality Assessment:**")
             st.write(f"• Quality Level: **{orientation_metrics['quality_level']}**")
             
             if orientation_metrics['angular_std'] < 0.5:
-                st.success("✅ **Low variation** - consistent ridge directions\n\nThis indicates excellent quality with uniform ridge patterns.")
+                st.success(" **Low variation** - consistent ridge directions\n\nThis indicates excellent quality with uniform ridge patterns.")
             elif orientation_metrics['angular_std'] < 1.0:
-                st.info("👍 **Moderate variation** - normal ridge pattern\n\nThis is typical for good quality fingerprints.")
+                st.info(" **Moderate variation** - normal ridge pattern\n\nThis is typical for good quality fingerprints.")
             else:
-                st.warning("⚠️ **High variation** - complex or noisy pattern\n\nMay indicate poor quality or complex whorl patterns.")
+                st.warning(" **High variation** - complex or noisy pattern\n\nMay indicate poor quality or complex whorl patterns.")
             
             # Interpretation
             if orientation_metrics['consistency_score'] > 80:
-                st.success("🎉 Excellent orientation field quality!")
+                st.success(" Excellent orientation field quality!")
             elif orientation_metrics['consistency_score'] > 60:
-                st.info("👍 Good orientation field quality")
+                st.info(" Good orientation field quality")
             else:
-                st.warning("⚠️ Consider using a larger block size")
+                st.warning(" Consider using a larger block size")
     
     if show_interpretation:
-        st.subheader("🎨 Color Map Interpretation")
+        st.subheader("Color Map Interpretation")
         st.markdown("""
             <div class="info-box">
-            <h4>🌈 HSV Color Mapping</h4>
+            <h4>HSV Color Mapping</h4>
             <p>The orientation field uses HSV (Hue-Saturation-Value) color mapping where different colors 
             represent different ridge orientations:</p>
             <ul>
@@ -380,14 +380,14 @@ def main():
     
     if show_algorithm:
         # Algorithm explanation
-        st.subheader("🔬 Algorithm Implementation Details")
+        st.subheader(" Algorithm Implementation Details")
         
         col1, col2 = st.columns(2)
         
         with col1:
             st.markdown(f"""
                 <div class="algorithm-box">
-                <h4>📐 Gradient Computation</h4>
+                <h4> Gradient Computation</h4>
                 <ul>
                     <li><strong>Sobel X Operator:</strong> Detects vertical edges (horizontal gradients)<br/>
                     Used for finding changes in horizontal direction</li>
@@ -399,7 +399,7 @@ def main():
                     Prevents numerical errors in gradient computation</li>
                 </ul>
                 
-                <h4>📊 Block Processing</h4>
+                <h4> Block Processing</h4>
                 <ul>
                     <li><strong>Non-overlapping Blocks:</strong> {block_size}×{block_size} pixel regions<br/>
                     Divides image into {blocks_count} independent blocks</li>
@@ -414,7 +414,7 @@ def main():
         with col2:
             st.markdown(f"""
                 <div class="algorithm-box">
-                <h4>🧮 Mathematical Formulation</h4>
+                <h4> Mathematical Formulation</h4>
                 <ul>
                     <li><strong>Vx = 2 × Σ(Gx × Gy):</strong><br/>
                     Gradient correlation measure - captures ridge orientation</li>
@@ -426,7 +426,7 @@ def main():
                     Ridges appear identical when rotated 180°</li>
                 </ul>
                 
-                <h4>🔧 Post-processing</h4>
+                <h4> Post-processing</h4>
                 <ul>
                     <li><strong>Gaussian Smoothing:</strong> σ = {sigma} for noise reduction<br/>
                     Reduces orientation estimation noise</li>
@@ -441,29 +441,29 @@ def main():
             """, unsafe_allow_html=True)
     
     # Parameter guidance
-    st.subheader("💡 Parameter Tuning Guide")
+    st.subheader(" Parameter Tuning Guide")
     
     col1, col2 = st.columns(2)
     
     with col1:
         st.markdown("""
             <div class="info-box">
-            <h4>📊 Block Size Selection</h4>
+            <h4> Block Size Selection</h4>
             <ul>
                 <li><strong>8×8 pixels:</strong>
-                    <br/>✅ High spatial resolution
-                    <br/>⚠️ May capture noise
-                    <br/>📋 Use for: High-quality images with fine details</li>
+                    <br/> High spatial resolution
+                    <br/> May capture noise
+                    <br/> Use for: High-quality images with fine details</li>
                 <br/>
                 <li><strong>16×16 pixels (Recommended):</strong>
-                    <br/>✅ Good balance of detail vs stability
-                    <br/>✅ Standard for most fingerprints
-                    <br/>📋 Use for: Normal quality fingerprints</li>
+                    <br/> Good balance of detail vs stability
+                    <br/> Standard for most fingerprints
+                    <br/> Use for: Normal quality fingerprints</li>
                 <br/>
                 <li><strong>24×24 or 32×32 pixels:</strong>
-                    <br/>✅ Very smooth results
-                    <br/>⚠️ May lose fine details
-                    <br/>📋 Use for: Noisy or low-quality images</li>
+                    <br/> Very smooth results
+                    <br/> May lose fine details
+                    <br/> Use for: Noisy or low-quality images</li>
             </ul>
             </div>
         """, unsafe_allow_html=True)
@@ -493,16 +493,16 @@ def main():
     
     # Next steps
     st.markdown("---")
-    st.subheader("➡️ Next Steps")
+    st.subheader(" Next Steps")
     st.markdown("""
         <div class="success-box">
-        <p><strong>🎯 Ready for Gabor Filter Enhancement!</strong></p>
+        <p><strong> Ready for Gabor Filter Enhancement!</strong></p>
         <p>Your orientation field has been successfully computed. You can now proceed to:</p>
         <ul>
             <li><strong>Step 4:</strong> Gabor Filter Bank - Create orientation-aligned filters using this orientation field</li>
             <li><strong>Step 5:</strong> Ridge Enhancement - Apply Gabor filters for ridge structure improvement</li>
         </ul>
-        <p>💡 <strong>Pro Tip:</strong> The orientation field will guide the Gabor filter alignment, 
+        <p> <strong>Pro Tip:</strong> The orientation field will guide the Gabor filter alignment, 
         ensuring that filters are perpendicular to ridge flow for optimal enhancement. Each block's 
         orientation value determines the filter angle at that location.</p>
         </div>

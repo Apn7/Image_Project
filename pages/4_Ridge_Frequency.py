@@ -251,11 +251,11 @@ def main():
         
         st.markdown("---")
         st.subheader("Display Options")
-        show_statistics = st.checkbox("Show Detailed Statistics", value=True)
+        show_statistics = st.checkbox("Show Detailed Statistics", value=False)
         show_histogram = st.checkbox("Show Frequency Distribution", value=True)
         show_3d = st.checkbox("Show 3D Surface Plot", value=False)
         show_xsignatures = st.checkbox("Show Sample X-Signatures", value=True)
-        show_combined = st.checkbox("Show Combined View", value=False)
+        show_combined = st.checkbox("Show Combined View", value=True)
         
         st.markdown("---")
         st.info("Typical ridge frequency: 0.10 - 0.15 cycles/pixel")
