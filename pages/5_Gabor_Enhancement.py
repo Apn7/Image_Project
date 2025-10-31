@@ -205,41 +205,28 @@ def main():
         st.header("Gabor Filter Parameters")
         
         st.markdown("---")
-        st.subheader("Gaussian Envelope Parameters")
-        st.markdown("*Standard deviation values from research literature*")
-        
-        sigma_x = st.slider(
-            "Sigma X", 2.0, 8.0, 4.0, 0.5,
-            help="Standard deviation along x-axis (typically 4.0 for 500 DPI fingerprints)"
+        st.subheader("Gabor Filter Parameters")
+        st.markdown("*Adaptive sigma calculation (Hong et al. 1998)*")
+
+        kx = st.slider(
+            "Kx - Scale factor along ridges", 0.3, 1.0, 0.65, 0.05,
+            help="Controls bandwidth along ridges: sigma_x = wavelength × kx (default: 0.65)"
         )
-        
-        sigma_y = st.slider(
-            "Sigma Y", 2.0, 8.0, 4.0, 0.5,
-            help="Standard deviation along y-axis (typically 4.0 for 500 DPI fingerprints)"
+
+        ky = st.slider(
+            "Ky - Scale factor across ridges", 0.3, 1.0, 0.65, 0.05,
+            help="Controls orientation selectivity: sigma_y = wavelength × ky (default: 0.65)"
         )
-        
-        use_fixed_sigma = st.checkbox(
-            "Use Fixed Sigma Values", value=True,
-            help="Use fixed sigma values (recommended) vs adaptive sigma based on wavelength"
-        )
-        
-        st.markdown("---")
-        st.subheader("Enhancement Control")
-        
-        enhancement_strength = st.slider(
-            "Enhancement Strength", 0.5, 2.0, 1.0, 0.1,
-            help="Amplification factor for filter response (1.0 = standard)"
-        )
-        
+
         st.markdown("---")
         st.subheader("Display Options")
         show_kernels = st.checkbox("Show Sample Gabor Kernels", value=True)
         show_metrics = st.checkbox("Show Enhancement Metrics", value=True)
         show_statistics = st.checkbox("Show Detailed Statistics", value=True)
-        
+
         st.markdown("---")
-        st.info("Research paper standard: sigma_x = sigma_y = 4.0 pixels")
-    
+        st.info("💡 Recommended: kx=0.65, ky=0.65 for standard 500 DPI fingerprints")
+
     # Apply Gabor enhancement
     with st.spinner("Applying adaptive Gabor filtering based on local orientation and frequency..."):
         enhanced_image = enhance_fingerprint_gabor(
@@ -247,10 +234,8 @@ def main():
             orientation_field,
             frequency_map,
             block_size=block_size,
-            sigma_x=sigma_x,
-            sigma_y=sigma_y,
-            use_fixed_sigma=use_fixed_sigma,
-            enhancement_strength=enhancement_strength
+            kx=kx,
+            ky=ky
         )
     
     # Save to session state
@@ -404,8 +389,10 @@ def main():
             freq = frequency_map[i, j]
             wavelength = 1.0 / freq if freq > 0 else 10.0
             
-            # Create kernel
-            kernel = create_gabor_kernel(wavelength, theta, sigma_x, sigma_y)
+            # Create kernel with adaptive sigma
+            sigma_x = wavelength * kx
+            sigma_y = wavelength * ky
+            kernel = create_gabor_kernel(wavelength, theta, sigma_x, gamma=ky/kx)
             
             # Display kernel
             im = axes[idx].imshow(kernel, cmap='RdBu_r', interpolation='bilinear')
@@ -470,7 +457,7 @@ def main():
                 <li><strong>Standard Values (4.0):</strong><br/>
                 Balanced approach, works for most fingerprints<br/>
                 Use for: Normal quality 500 DPI fingerprints<br/>
-                Recommended: sigma_x = sigma_y = 4.0</li>
+                Recommended: sigma = 4.0</li>
                 <br/>
                 <li><strong>Large Values (5.0-8.0):</strong><br/>
                 Larger filters, more smoothing<br/>
@@ -543,13 +530,13 @@ def main():
         <ul>
             <li><strong>θ (theta):</strong> Orientation angle from orientation field (radians)</li>
             <li><strong>f (frequency):</strong> Ridge frequency from frequency map (cycles/pixel)</li>
-            <li><strong>σ_x (sigma_x):</strong> Standard deviation along x-axis (pixels)</li>
-            <li><strong>σ_y (sigma_y):</strong> Standard deviation along y-axis (pixels)</li>
+            <li><strong>σ (sigma):</strong> Standard deviation of Gaussian envelope (pixels)</li>
+            <li><strong>γ (gamma):</strong> Spatial aspect ratio (0.5 = elliptical filter)</li>
         </ul>
-        
+
         <p><strong>Two Components:</strong></p>
         <ul>
-            <li><strong>Gaussian Envelope:</strong> exp(-1/2 × [x_θ²/σ_x² + y_θ²/σ_y²])<br/>
+            <li><strong>Gaussian Envelope:</strong> exp(-1/2 × [x_θ²/σ² + (γ × y_θ)²/σ²])<br/>
             Provides spatial localization and smooth tapering to zero at edges</li>
             <li><strong>Sinusoidal Carrier:</strong> cos(2πf × x_θ)<br/>
             Creates oscillating pattern matching local ridge frequency</li>
