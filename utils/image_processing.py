@@ -703,6 +703,108 @@ def binarize_fingerprint(enhanced_img):
     return binary_image, threshold_value, metrics
 
 
+def thin_fingerprint_skeleton(binary_img):
+    """
+    Apply morphological thinning (skeletonization) to reduce ridges to single pixels.
+
+    Skeletonization transforms thick ridge structures into one-pixel-wide skeletons
+    while preserving connectivity and topology. This is essential for accurate
+    minutiae extraction (ridge endings and bifurcations).
+
+    Parameters:
+    -----------
+    binary_img : numpy.ndarray
+        Binary fingerprint image where ridges=0 (black) and valleys=255 (white)
+
+    Returns:
+    --------
+    tuple
+        (thinned_image, metrics)
+        - thinned_image : numpy.ndarray (uint8)
+            Skeletonized image with one-pixel-wide ridges (white on black background)
+        - metrics : dict
+            Dictionary containing thinning metrics:
+            - 'total_pixels': Total number of pixels in image
+            - 'ridge_pixels': Number of ridge (white) pixels in skeleton
+            - 'ridge_percentage': Percentage of ridge pixels
+            - 'quality_score': Quality score (0-100, based on ridge percentage)
+
+    Reference:
+    Zhang, T. Y., & Suen, C. Y. (1984). "A fast parallel algorithm for thinning
+    digital patterns." Communications of the ACM, 27(3), 236-239.
+    """
+    from skimage.morphology import skeletonize
+
+    # Convert binary image to boolean (ridges should be True/1 for skeletonization)
+    # Input: ridges=0 (black), valleys=255 (white)
+    # For skeletonize: need ridges=True, valleys=False
+    binary_bool = (binary_img == 0)  # Invert: ridges become True
+
+    # Apply skeletonization
+    skeleton_bool = skeletonize(binary_bool)
+
+    # Convert back to uint8 image (white ridges on black background)
+    # This matches the convention for minutiae extraction
+    skeleton_img = skeleton_bool.astype(np.uint8) * 255
+
+    # Calculate metrics
+    total_pixels = skeleton_img.size
+    ridge_pixels = np.sum(skeleton_img == 255)  # Count white pixels (ridges)
+    ridge_percentage = (ridge_pixels / total_pixels) * 100
+
+    # Quality score based on ridge percentage
+    # Ideal range: 5-15% (typical for good quality fingerprint skeletons)
+    # Too low: over-thinned or poor quality
+    # Too high: insufficient thinning or noise
+    if 5.0 <= ridge_percentage <= 15.0:
+        quality_score = 100.0
+    elif ridge_percentage < 5.0:
+        # Penalize low ridge percentage
+        quality_score = max(0, (ridge_percentage / 5.0) * 100)
+    else:
+        # Penalize high ridge percentage (>15%)
+        excess = ridge_percentage - 15.0
+        quality_score = max(0, 100 - (excess * 2))
+
+    metrics = {
+        'total_pixels': int(total_pixels),
+        'ridge_pixels': int(ridge_pixels),
+        'ridge_percentage': float(ridge_percentage),
+        'quality_score': float(quality_score)
+    }
+
+    return skeleton_img, metrics
+
+
+def create_skeleton_overlay(original_img, skeleton_img):
+    """
+    Create an overlay visualization showing skeleton on top of original image.
+
+    Parameters:
+    -----------
+    original_img : numpy.ndarray
+        Original grayscale fingerprint image
+    skeleton_img : numpy.ndarray
+        Skeletonized binary image (white ridges on black background)
+
+    Returns:
+    --------
+    numpy.ndarray
+        RGB image with red skeleton overlay on grayscale original
+    """
+    # Convert grayscale to RGB
+    if len(original_img.shape) == 2:
+        overlay = cv2.cvtColor(original_img, cv2.COLOR_GRAY2RGB)
+    else:
+        overlay = original_img.copy()
+
+    # Create red overlay where skeleton exists
+    skeleton_mask = skeleton_img == 255
+    overlay[skeleton_mask] = [255, 0, 0]  # Red color for skeleton
+
+    return overlay
+
+
 def calculate_image_statistics(img):
     """
     Calculate comprehensive image statistics
