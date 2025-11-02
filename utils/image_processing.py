@@ -635,15 +635,83 @@ def load_image_from_upload(uploaded_file):
         return None
 
 
+def binarize_fingerprint(enhanced_img):
+    """
+    Convert enhanced fingerprint to binary using Otsu's adaptive thresholding.
+
+    Otsu's method automatically determines the optimal threshold value that
+    maximizes the inter-class variance between ridge and valley pixels,
+    effectively separating them into two distinct classes.
+
+    Parameters:
+    -----------
+    enhanced_img : numpy.ndarray
+        Enhanced grayscale fingerprint image (from Gabor filtering)
+
+    Returns:
+    --------
+    tuple
+        (binary_image, threshold_value, metrics)
+        - binary_image : numpy.ndarray (uint8)
+            Binary image where ridges=0 (black) and valleys=255 (white)
+        - threshold_value : float
+            Optimal threshold determined by Otsu's method
+        - metrics : dict
+            Dictionary containing binarization metrics:
+            - 'black_pixels': Number of black pixels (ridges)
+            - 'white_pixels': Number of white pixels (valleys)
+            - 'black_percentage': Percentage of black pixels
+            - 'white_percentage': Percentage of white pixels
+            - 'quality_score': Quality score (0-100, closer to 50% black is better)
+
+    Reference:
+    Otsu, N. (1979). "A threshold selection method from gray-level histograms."
+    IEEE Trans. Systems, Man, and Cybernetics, 9(1), 62-66.
+    """
+    # Convert to uint8 if needed
+    if enhanced_img.dtype != np.uint8:
+        enhanced_img_uint8 = np.clip(enhanced_img, 0, 255).astype(np.uint8)
+    else:
+        enhanced_img_uint8 = enhanced_img
+
+    # Apply Otsu's threshold
+    # cv2.THRESH_BINARY: pixels <= threshold become 0, pixels > threshold become 255
+    # cv2.THRESH_OTSU: automatically calculate optimal threshold
+    threshold_value, binary_image = cv2.threshold(
+        enhanced_img_uint8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU
+    )
+
+    # Calculate metrics
+    total_pixels = binary_image.size
+    black_pixels = np.sum(binary_image == 0)
+    white_pixels = np.sum(binary_image == 255)
+    black_percentage = (black_pixels / total_pixels) * 100
+    white_percentage = (white_pixels / total_pixels) * 100
+
+    # Quality score: ideal is 50% black (balanced ridge-valley distribution)
+    # Score decreases as distribution becomes more imbalanced
+    quality_score = 100 - abs(50 - black_percentage)
+
+    metrics = {
+        'black_pixels': int(black_pixels),
+        'white_pixels': int(white_pixels),
+        'black_percentage': float(black_percentage),
+        'white_percentage': float(white_percentage),
+        'quality_score': float(quality_score)
+    }
+
+    return binary_image, threshold_value, metrics
+
+
 def calculate_image_statistics(img):
     """
     Calculate comprehensive image statistics
-    
+
     Parameters:
     -----------
     img : numpy.ndarray
         Input image
-    
+
     Returns:
     --------
     dict
