@@ -805,6 +805,188 @@ def create_skeleton_overlay(original_img, skeleton_img):
     return overlay
 
 
+def extract_minutiae(skeleton_img):
+    """
+    Extract minutiae (ridge endings and bifurcations) using Crossing Number method.
+
+    The Crossing Number (CN) method analyzes the 8-neighborhood of each ridge pixel
+    to classify it based on local connectivity patterns.
+
+    Parameters:
+    -----------
+    skeleton_img : numpy.ndarray
+        Skeletonized binary image (white ridges on black background)
+
+    Returns:
+    --------
+    tuple
+        (minutiae_list, metrics)
+        - minutiae_list : list of dict
+            Each minutiae point contains:
+            - 'x': x-coordinate
+            - 'y': y-coordinate
+            - 'type': 'ending' or 'bifurcation'
+            - 'cn': crossing number value (1 or 3)
+        - metrics : dict
+            Dictionary containing extraction metrics:
+            - 'total_endings': Number of ridge endings
+            - 'total_bifurcations': Number of ridge bifurcations
+            - 'total_minutiae': Total minutiae count
+            - 'quality_score': Quality score based on minutiae density
+
+    Algorithm:
+    ----------
+    Crossing Number (CN) = 0.5 × Σ|P(i+1) - P(i)| for i=0 to 7
+    where P = [N, NE, E, SE, S, SW, W, NW] (8-neighbors in circular order)
+
+    Classification:
+    - CN = 1: Ridge ending (termination)
+    - CN = 3: Ridge bifurcation (branch point)
+    - CN = 2: Regular ridge point (continuation)
+    - CN = 4: Crossing point (rare in fingerprints)
+
+    Reference:
+    Rutovitz, D. (1966). "Pattern recognition." Journal of the Royal Statistical
+    Society. Series A, 129(4), 504-530.
+    """
+    height, width = skeleton_img.shape
+    minutiae_list = []
+
+    # 8-neighborhood offsets in circular order: N, NE, E, SE, S, SW, W, NW
+    neighbors = [
+        (-1, 0),   # N (top)
+        (-1, 1),   # NE (top-right)
+        (0, 1),    # E (right)
+        (1, 1),    # SE (bottom-right)
+        (1, 0),    # S (bottom)
+        (1, -1),   # SW (bottom-left)
+        (0, -1),   # W (left)
+        (-1, -1)   # NW (top-left)
+    ]
+
+    # Process each pixel in the skeleton
+    for y in range(1, height - 1):  # Skip border pixels
+        for x in range(1, width - 1):
+            # Only process ridge pixels (white = 255)
+            if skeleton_img[y, x] == 255:
+                # Get 8-neighbor values in circular order
+                P = []
+                for dy, dx in neighbors:
+                    neighbor_val = skeleton_img[y + dy, x + dx]
+                    # Convert to binary: 1 if ridge (255), 0 if valley (0)
+                    P.append(1 if neighbor_val == 255 else 0)
+
+                # Calculate Crossing Number (CN)
+                # CN = 0.5 × sum of absolute differences between consecutive neighbors
+                cn = 0
+                for i in range(8):
+                    cn += abs(P[(i + 1) % 8] - P[i])
+                cn = cn // 2  # Integer division by 2
+
+                # Classify based on CN value
+                if cn == 1:
+                    # Ridge ending (termination)
+                    minutiae_list.append({
+                        'x': int(x),
+                        'y': int(y),
+                        'type': 'ending',
+                        'cn': int(cn)
+                    })
+                elif cn == 3:
+                    # Ridge bifurcation (branch point)
+                    minutiae_list.append({
+                        'x': int(x),
+                        'y': int(y),
+                        'type': 'bifurcation',
+                        'cn': int(cn)
+                    })
+                # cn == 2: regular ridge point (ignore)
+                # cn == 4: crossing (rare, ignore for now)
+
+    # Calculate metrics
+    total_endings = sum(1 for m in minutiae_list if m['type'] == 'ending')
+    total_bifurcations = sum(1 for m in minutiae_list if m['type'] == 'bifurcation')
+    total_minutiae = len(minutiae_list)
+
+    # Quality score based on minutiae density
+    # Typical fingerprint: 40-100 minutiae depending on image size
+    # Quality = 100 if in good range, penalize if too few or too many
+    image_area = height * width
+    minutiae_density = (total_minutiae / image_area) * 100000  # per 100k pixels
+
+    if 30 <= minutiae_density <= 120:
+        quality_score = 100.0
+    elif minutiae_density < 30:
+        # Too few minutiae
+        quality_score = max(0, (minutiae_density / 30) * 100)
+    else:
+        # Too many minutiae (possibly noise)
+        excess = minutiae_density - 120
+        quality_score = max(0, 100 - (excess * 0.5))
+
+    metrics = {
+        'total_endings': int(total_endings),
+        'total_bifurcations': int(total_bifurcations),
+        'total_minutiae': int(total_minutiae),
+        'quality_score': float(quality_score),
+        'minutiae_density': float(minutiae_density)
+    }
+
+    return minutiae_list, metrics
+
+
+def create_minutiae_overlay(original_img, minutiae_list, show_on_skeleton=False, skeleton_img=None):
+    """
+    Create visualization overlay showing minutiae points on image.
+
+    Parameters:
+    -----------
+    original_img : numpy.ndarray
+        Original grayscale fingerprint image (or skeleton if show_on_skeleton=True)
+    minutiae_list : list of dict
+        List of minutiae points with 'x', 'y', 'type' keys
+    show_on_skeleton : bool, default=False
+        If True, overlay on skeleton instead of original
+    skeleton_img : numpy.ndarray, optional
+        Skeleton image to use if show_on_skeleton=True
+
+    Returns:
+    --------
+    numpy.ndarray
+        RGB image with minutiae markers:
+        - Red circles for ridge endings
+        - Blue squares for bifurcations
+    """
+    # Choose base image
+    if show_on_skeleton and skeleton_img is not None:
+        base_img = skeleton_img
+    else:
+        base_img = original_img
+
+    # Convert to RGB
+    if len(base_img.shape) == 2:
+        overlay = cv2.cvtColor(base_img, cv2.COLOR_GRAY2RGB)
+    else:
+        overlay = base_img.copy()
+
+    # Draw minutiae markers
+    for minutia in minutiae_list:
+        x, y = minutia['x'], minutia['y']
+        minutia_type = minutia['type']
+
+        if minutia_type == 'ending':
+            # Red circle for ridge endings
+            cv2.circle(overlay, (x, y), 5, (255, 0, 0), 2)
+        elif minutia_type == 'bifurcation':
+            # Blue square for bifurcations
+            half_size = 5
+            pt1 = (x - half_size, y - half_size)
+            pt2 = (x + half_size, y + half_size)
+            cv2.rectangle(overlay, pt1, pt2, (0, 0, 255), 2)
+
+    return overlay
+
+
 def calculate_image_statistics(img):
     """
     Calculate comprehensive image statistics
